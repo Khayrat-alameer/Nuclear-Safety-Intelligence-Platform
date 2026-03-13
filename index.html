@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nuclear Safety Intelligence Platform — Khayrat Alameer</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
+    <!-- Open Graph / LinkedIn Preview -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Nuclear Safety Intelligence Platform (NSIP)">
+    <meta property="og:description" content="A real-time global nuclear safety monitoring dashboard built by Khayrat Alameer, Nuclear Safety Specialist. Visualizes IAEA PRIS data, reactor status, INES events, and the Saudi nuclear program.">
+    <meta property="og:image" content="https://your-deployed-url.com/preview.png">
+    <meta property="og:url" content="https://your-deployed-url.com">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="description" content="Real-time global nuclear safety monitoring dashboard. Data sourced from IAEA PRIS, RadNet, and EURATOM. Built by Khayrat Alameer, Nuclear Safety Specialist.">
+
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=JetBrains+Mono:wght@300;400;600&family=Exo+2:wght@200;300;400&display=swap" rel="stylesheet">
+    <link href="https://api.mapbox.com/mapbox-gl-js/v3.10.0/mapbox-gl.css" rel="stylesheet">
+    <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+
+<!-- Skip to content link for keyboard users -->
+<a href="#dashboard" class="skip-link">Skip to main content</a>
+
+<!-- Memory Cleanup Indicator (for debugging/profiling) -->
+<div class="cleanup-indicator" role="status" aria-live="polite">
+    Optimizing memory...
+</div>
+
+<!-- Loader -->
+<div class="loader" id="loader" role="status" aria-label="Loading application">
+    <div class="loader-atom" aria-hidden="true">
+        <div class="loader-ring"></div>
+        <div class="loader-ring"></div>
+        <div class="loader-ring"></div>
+        <div class="loader-core"></div>
+    </div>
+    <div class="loader-text">INITIALIZING SYSTEMS</div>
+    <div class="loader-progress"><div class="loader-progress-fill"></div></div>
+</div>
+
+<!-- Alert Bar -->
+<div class="alert-bar">
+  <div class="alert-status">● GLOBAL STATUS: NORMAL</div>
+  <div class="alert-ticker">
+    <div class="alert-ticker-inner" id="ticker">
+      <span>IAEA MONITORING ACTIVE — 413 REACTORS OPERATIONAL WORLDWIDE</span>
+      <span>INES LEVEL: 0 — NO SIGNIFICANT EVENTS REPORTED</span>
+      <span>RADIATION LEVELS WITHIN NORMAL PARAMETERS GLOBALLY</span>
+      <span>LAST UPDATE: <span id="tickerTime"></span></span>
+      <span>NUCLEAR SAFETY INTELLIGENCE PLATFORM — DATA VERIFIED BY IAEA PRIS</span>
+      <span>IAEA MONITORING ACTIVE — 413 REACTORS OPERATIONAL WORLDWIDE</span>
+      <span>INES LEVEL: 0 — NO SIGNIFICANT EVENTS REPORTED</span>
+      <span>RADIATION LEVELS WITHIN NORMAL PARAMETERS GLOBALLY</span>
+      <span>LAST UPDATE: <span id="tickerTime2"></span></span>
+      <span>NUCLEAR SAFETY INTELLIGENCE PLATFORM — DATA VERIFIED BY IAEA PRIS</span>
+    </div>
+  </div>
+</div>
+
+<!-- Navigation -->
+<nav role="navigation" aria-label="Main navigation">
+    <div class="nav-logo">
+        <div class="atom-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+                <circle cx="16" cy="16" r="3" fill="#00D4FF"/>
+                <ellipse cx="16" cy="16" rx="14" ry="5" stroke="#00D4FF" stroke-width="0.8" opacity="0.6"/>
+                <ellipse cx="16" cy="16" rx="14" ry="5" stroke="#00D4FF" stroke-width="0.8" opacity="0.6" transform="rotate(60 16 16)"/>
+                <ellipse cx="16" cy="16" rx="14" ry="5" stroke="#00D4FF" stroke-width="0.8" opacity="0.6" transform="rotate(120 16 16)"/>
+            </svg>
+        </div>
+        <div>
+            <div class="logo-text">NSIP</div>
+            <div class="logo-sub">NUCLEAR SAFETY INTELLIGENCE</div>
+        </div>
+    </div>
+    <ul class="nav-links" role="menubar">
+        <li role="none"><a href="#dashboard" role="menuitem">DASHBOARD</a></li>
+        <li role="none"><a href="#map-section" role="menuitem">LIVE MAP</a></li>
+        <li role="none"><a href="#spi-section" role="menuitem">SAFETY INDEX</a></li>
+        <li role="none"><a href="#saudi-section" role="menuitem">SAUDI PROGRAM</a></li>
+    </ul>
+</nav>
+
+<!-- Overlays -->
+<div class="scanlines"></div>
+<div class="vignette"></div>
+
+<!-- Hero Section -->
+<div class="hero">
+    <div class="hero-left">
+        <div class="hero-eyebrow">GLOBAL NUCLEAR SAFETY MONITORING</div>
+        <h1 class="hero-title">
+            <span class="line1">NUCLEAR SAFETY</span>
+            <span class="line2 glitch typewriter-container" data-text="INTELLIGENCE">
+                <span class="typewriter-text" id="typewriter"></span>
+            </span>
+            <span class="line3">PLATFORM — EST. 2025</span>
+        </h1>
+        <p class="hero-desc">
+            Real-time monitoring of global nuclear safety indicators.<br>
+            Data sourced from IAEA PRIS, RadNet, and EURATOM.<br>
+            Built by a Nuclear Safety Specialist — not an algorithm.
+        </p>
+
+        <div class="stats-bar">
+            <div class="stat-item">
+                <div class="stat-live"></div>
+                <span class="stat-value green" id="stat-reactors">413</span>
+                <span class="stat-label">ACTIVE REACTORS</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value gold" id="stat-years">18,412</span>
+                <span class="stat-label">REACTOR-YEARS SAFE</span>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="hero-right">
+        <div class="globe-container" role="img" aria-label="Interactive 3D globe showing nuclear reactor locations worldwide">
+            <div class="globe-info-badge" aria-hidden="true">
+                ▸ INTERACTIVE 3D GLOBE
+                <span>HOVER FOR DETAILS • DRAG TO ROTATE</span>
+            </div>
+            <canvas id="globe-canvas"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Built By -->
+<div class="built-by">
+    <div class="built-by-line"></div>
+    <span class="built-by-text">
+        BUILT BY <span class="built-by-name">KHAYRAT ALAMEER</span>
+    </span>
+    <div class="built-by-links">
+        <a href="https://github.com/Khayrat-alameer" target="_blank" rel="noopener noreferrer" class="built-by-social" aria-label="GitHub">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true">
+                <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+            </svg>
+            GITHUB
+        </a>
+        <a href="https://www.linkedin.com/in/khayrat-alameer" target="_blank" rel="noopener noreferrer" class="built-by-social" aria-label="LinkedIn">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true">
+                <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+            </svg>
+            LINKEDIN
+        </a>
+    </div>
+</div>
+
+<!-- Data Disclaimer -->
+<div class="data-disclaimer" role="note">
+    <span class="disclaimer-icon">⚠</span>
+    <span>This platform is a <strong>portfolio demonstration</strong>. All statistics, telemetry, and reactor data are <strong>simulated for visualization purposes</strong> and reference publicly available IAEA PRIS data. This tool is not affiliated with or endorsed by the IAEA.</span>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!--              SECTION 02 — LIVE DASHBOARD                   -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<section class="dashboard-section" id="dashboard">
+    <div class="section-header reveal">
+        <div>
+            <div class="section-label">▸ SECTION 02</div>
+            <div class="section-title">LIVE INTELLIGENCE <span>DASHBOARD</span></div>
+        </div>
+        <div class="section-live">
+            <div class="live-dot"></div>
+            LIVE DATA — UPDATES EVERY 60s
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+
+        <!-- 1. Radiation Heartbeat — wide -->
+        <div class="panel panel-wide reveal" style="transition-delay:0.1s">
+          <div class="panel-header">
+            <div class="panel-title">GLOBAL RADIATION ACTIVITY MONITOR</div>
+            <div class="panel-badge green">● NOMINAL</div>
+          </div>
+          <div class="panel-body">
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px">
+              <div>
+                <div class="heartbeat-value" id="radValue">0.12</div>
+                <div class="heartbeat-unit">μSv/h — GLOBAL AVG</div>
+              </div>
+              <div style="text-align:right">
+                <div style="font-size:8px;letter-spacing:2px;color:rgba(255,255,255,0.25)">SOURCE: EPA RADNET + IAEA</div>
+                <div style="font-size:8px;letter-spacing:2px;color:rgba(57,255,20,0.6);margin-top:4px">WITHIN SAFE THRESHOLD</div>
+              </div>
+            </div>
+            <div class="heartbeat-container">
+              <canvas id="heartbeatCanvas" height="100"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. UTC Clock -->
+        <div class="panel reveal" style="transition-delay:0.2s">
+          <div class="panel-header">
+            <div class="panel-title">COORDINATED UNIVERSAL TIME</div>
+            <div class="panel-badge">IAEA REF</div>
+          </div>
+          <div class="panel-body">
+            <div class="utc-clock">
+              <span class="clock-time" id="utcClock">--:--:--</span>
+              <span class="clock-date" id="utcDate">--- --, ----</span>
+              <span class="clock-label">UTC / ZULU TIME</span>
+            </div>
+            <div style="margin-top:16px;display:flex;justify-content:space-around">
+              <div style="text-align:center">
+                <div style="font-family:'Orbitron',monospace;font-size:14px;color:var(--nuclear-gold)" id="dayOfYear">--</div>
+                <div style="font-size:7px;letter-spacing:2px;color:rgba(255,255,255,0.25);margin-top:2px">DAY OF YEAR</div>
+              </div>
+              <div style="text-align:center">
+                <div style="font-family:'Orbitron',monospace;font-size:14px;color:var(--nuclear-blue)" id="weekNum">--</div>
+                <div style="font-size:7px;letter-spacing:2px;color:rgba(255,255,255,0.25);margin-top:2px">WEEK</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. INES Scale — tall -->
+        <div class="panel panel-tall reveal" style="transition-delay:0.15s">
+          <div class="panel-header">
+            <div class="panel-title">INES EVENT SCALE</div>
+            <div class="panel-badge green">CURRENT: 0</div>
+          </div>
+          <div class="ines-scale" id="inesScale"></div>
+        </div>
+
+        <!-- 4. Global Power Donut -->
+        <div class="panel reveal" style="transition-delay:0.25s">
+          <div class="panel-header">
+            <div class="panel-title">NUCLEAR POWER OUTPUT</div>
+            <div class="panel-badge">GLOBAL</div>
+          </div>
+          <div class="panel-body">
+            <div class="power-donut">
+              <div class="donut-wrap">
+                <canvas id="donutCanvas" width="120" height="120"></canvas>
+                <div class="donut-center">
+                  <span class="donut-val">10%</span>
+                  <span class="donut-sub">WORLD<br>ENERGY</span>
+                </div>
+              </div>
+              <div class="power-legend">
+                <div class="legend-item">
+                  <div class="legend-dot" style="background:#00D4FF"></div>
+                  <div class="legend-info">
+                    <span class="legend-name">NUCLEAR</span>
+                    <span class="legend-val">371 GW</span>
+                  </div>
+                </div>
+                <div class="legend-item">
+                  <div class="legend-dot" style="background:#FFD700"></div>
+                  <div class="legend-info">
+                    <span class="legend-name">RENEWABLE</span>
+                    <span class="legend-val">3,372 GW</span>
+                  </div>
+                </div>
+                <div class="legend-item">
+                  <div class="legend-dot" style="background:rgba(255,255,255,0.15)"></div>
+                  <div class="legend-info">
+                    <span class="legend-name">FOSSIL + OTHER</span>
+                    <span class="legend-val">5,100 GW</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Top Countries -->
+        <div class="panel reveal" style="transition-delay:0.3s">
+          <div class="panel-header">
+            <div class="panel-title">TOP NUCLEAR NATIONS BY CAPACITY</div>
+            <div class="panel-badge">GW</div>
+          </div>
+          <div class="panel-body">
+            <div class="country-bars" id="countryBars"></div>
+          </div>
+        </div>
+
+        <!-- 6. Reactor Status Grid -->
+        <div class="panel reveal" style="transition-delay:0.35s">
+          <div class="panel-header">
+            <div class="panel-title">REACTOR STATUS MATRIX</div>
+            <div class="panel-badge green" id="matrixBadge">413 ACTIVE</div>
+          </div>
+          <div class="panel-body">
+            <div class="matrix-stats" id="matrixStats">
+              <div class="matrix-stat"><span class="matrix-stat-num" id="matrixTotal">413</span><span class="matrix-stat-lbl">TOTAL</span></div>
+              <div class="matrix-stat"><span class="matrix-stat-num green" id="matrixOp">380</span><span class="matrix-stat-lbl">OPERATIONAL</span></div>
+              <div class="matrix-stat"><span class="matrix-stat-num gold" id="matrixMon">20</span><span class="matrix-stat-lbl">MONITORING</span></div>
+              <div class="matrix-stat"><span class="matrix-stat-num" id="matrixOff">13</span><span class="matrix-stat-lbl">OFFLINE</span></div>
+            </div>
+            <div class="matrix-filters" id="matrixFilters">
+              <button class="matrix-filter-btn active" data-filter="all">ALL</button>
+              <button class="matrix-filter-btn" data-filter="safe">OPERATIONAL</button>
+              <button class="matrix-filter-btn" data-filter="monitor">MONITORING</button>
+              <button class="matrix-filter-btn" data-filter="offline">OFFLINE</button>
+            </div>
+            <div class="reactor-grid-container">
+              <div class="reactor-grid-mini" id="reactorMatrix"></div>
+              <div class="matrix-tooltip" id="matrixTooltip">
+                <div class="matrix-tooltip-name" id="mt-name">—</div>
+                <div class="matrix-tooltip-row"><span>Country:</span><span id="mt-country">—</span></div>
+                <div class="matrix-tooltip-row"><span>Type:</span><span id="mt-type">—</span></div>
+                <div class="matrix-tooltip-row"><span>Status:</span><span id="mt-status">—</span></div>
+              </div>
+            </div>
+            <div class="matrix-footer">
+              <div class="matrix-legend">
+                <div class="matrix-legend-item"><div class="matrix-legend-dot safe"></div>OPERATIONAL</div>
+                <div class="matrix-legend-item"><div class="matrix-legend-dot monitor"></div>MONITORING</div>
+                <div class="matrix-legend-item"><div class="matrix-legend-dot offline"></div>OFFLINE</div>
+              </div>
+              <button class="matrix-expand-btn" id="matrixExpandBtn">
+                <span class="expand-text">SHOW ALL 413</span>
+                <svg class="expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M6 9l6 6 6-6"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. Incidents Feed — wide -->
+        <div class="panel panel-wide reveal" style="transition-delay:0.4s">
+          <div class="panel-header">
+            <div class="panel-title">NUCLEAR EVENT LOG — HISTORICAL INES INCIDENTS</div>
+            <div class="panel-badge">IAEA VERIFIED</div>
+          </div>
+          <div class="panel-body" style="padding-top:8px">
+            <div class="incidents-feed" id="incidentsFeed"></div>
+          </div>
+        </div>
+
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!--              SECTION 03 — INTERACTIVE WORLD MAP            -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<section class="map-section" id="map-section">
+  <div class="section-header reveal">
+    <div>
+      <div class="section-label">▸ SECTION 03</div>
+      <div class="section-title">INTERACTIVE <span>WORLD MAP</span></div>
+    </div>
+    <div class="section-live"><div class="live-dot"></div>IAEA PRIS — 28 REACTORS MAPPED</div>
+  </div>
+
+  <div class="map-controls reveal">
+    <button class="map-filter-btn active" onclick="filterMap('all',this)">ALL REACTORS</button>
+    <button class="map-filter-btn" onclick="filterMap('safe',this)">OPERATIONAL</button>
+    <button class="map-filter-btn" onclick="filterMap('monitor',this)">MONITORING</button>
+    <button class="map-filter-btn" onclick="filterMap('construction',this)">CONSTRUCTION</button>
+    <button class="map-filter-btn red-btn" onclick="filterMap('incident',this)">MAJOR INCIDENTS</button>
+    <div class="map-legend">
+      <div class="map-legend-item"><div class="map-legend-dot" style="background:#39FF14;box-shadow:0 0 6px #39FF14"></div>OPERATIONAL</div>
+      <div class="map-legend-item"><div class="map-legend-dot" style="background:#FFD700;box-shadow:0 0 6px #FFD700"></div>MONITORING</div>
+      <div class="map-legend-item"><div class="map-legend-dot" style="background:#00D4FF;box-shadow:0 0 6px #00D4FF"></div>CONSTRUCTION</div>
+      <div class="map-legend-item"><div class="map-legend-dot" style="background:#FF2D2D;box-shadow:0 0 6px #FF2D2D"></div>INCIDENT</div>
+    </div>
+  </div>
+
+  <div class="map-wrapper reveal" id="mapWrapper">
+    <div id="mapbox-map" style="width:100%;height:100%;"></div>
+
+    <div class="map-tooltip" id="mapTooltip">
+      <div class="tooltip-header">
+        <div class="tooltip-name" id="tt-name">—</div>
+        <div class="tooltip-status" id="tt-status">—</div>
+      </div>
+      <div class="tooltip-body">
+        <div class="tooltip-row"><span class="tooltip-label">COUNTRY</span><span class="tooltip-value" id="tt-country">—</span></div>
+        <div class="tooltip-row"><span class="tooltip-label">REACTOR TYPE</span><span class="tooltip-value" id="tt-type">—</span></div>
+        <div class="tooltip-row"><span class="tooltip-label">CAPACITY</span><span class="tooltip-value" id="tt-capacity">—</span></div>
+        <div class="tooltip-row"><span class="tooltip-label">OPERATIONAL SINCE</span><span class="tooltip-value" id="tt-year">—</span></div>
+        <div class="tooltip-row"><span class="tooltip-label">LAST INSPECTION</span><span class="tooltip-value" id="tt-inspect">—</span></div>
+        <div style="margin-top:8px">
+          <div class="tooltip-label" style="margin-bottom:4px">SAFETY RATING</div>
+          <div class="tooltip-bar"><div class="tooltip-bar-fill" id="tt-bar"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="zoom-controls">
+      <button class="zoom-btn" onclick="zoomMap(0.77)">+</button>
+      <button class="zoom-btn" onclick="zoomMap(1.3)">−</button>
+      <button class="zoom-btn" style="font-size:10px;letter-spacing:0" onclick="resetMap()">⌂</button>
+    </div>
+    <div class="map-corner-info">SOURCE: IAEA PRIS DATABASE<br>PROJECTION: EQUIRECTANGULAR<br>COORDINATES: WGS84</div>
+  </div>
+
+  <div class="map-stats-row reveal">
+    <div class="map-stat-card"><span class="map-stat-num green">413</span><span class="map-stat-lbl">OPERATIONAL REACTORS</span></div>
+    <div class="map-stat-card"><span class="map-stat-num">58</span><span class="map-stat-lbl">UNDER CONSTRUCTION</span></div>
+    <div class="map-stat-card"><span class="map-stat-num gold">31</span><span class="map-stat-lbl">NUCLEAR NATIONS</span></div>
+    <div class="map-stat-card"><span class="map-stat-num" style="color:var(--nuclear-red)">3</span><span class="map-stat-lbl">MAJOR INCIDENT SITES</span></div>
+    <div class="map-stat-card"><span class="map-stat-num green" style="font-size:14px">UAE</span><span class="map-stat-lbl">NEWEST ARAB NATION</span></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!--          SECTION 04 — SAFETY PERFORMANCE INDEX             -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<section class="spi-section" id="spi-section">
+
+  <!-- Header -->
+  <div class="section-header reveal">
+    <div>
+      <div class="section-label">▸ SECTION 04</div>
+      <div class="section-title">SAFETY PERFORMANCE <span>INDEX</span></div>
+    </div>
+    <div class="section-live">
+      <div class="live-dot"></div>
+      BASED ON IAEA SAFETY STANDARDS
+    </div>
+  </div>
+
+  <!-- Methodology -->
+  <div class="methodology-box reveal">
+    <p class="methodology-text">
+      The <strong>Nuclear Safety Performance Index (NSPI)</strong> is a composite analytical framework developed based on
+      <strong>IAEA Safety Standards Series</strong> (SSR, SSG, NS-G) and <strong>INSAG principles</strong>.
+      It evaluates national nuclear programs across six weighted dimensions:
+      <strong>Unplanned Capability Loss Factor (UCLF)</strong> — measuring unplanned reactor outages;
+      <strong>Safety System Actuations (SSA)</strong> — frequency of automatic safety interventions;
+      <strong>Fuel Reliability Index</strong> — coolant activity levels indicating fuel integrity;
+      <strong>Regulatory Independence Score</strong> — based on IAEA IRRS mission findings;
+      <strong>Emergency Preparedness Level</strong> — national EPZ and response capability;
+      and <strong>Operational Safety Culture Index</strong> derived from OSART mission results.
+      All indicators sourced from <strong>IAEA PRIS, WANO Performance Indicators, and NRC Annual Reports</strong>.
+    </p>
+  </div>
+
+  <!-- Country Selector -->
+  <div class="country-selector reveal" id="countrySelector">
+    <button class="country-btn active" onclick="selectCountry('usa',this)">🇺🇸 USA</button>
+    <button class="country-btn" onclick="selectCountry('france',this)">🇫🇷 FRANCE</button>
+    <button class="country-btn" onclick="selectCountry('korea',this)">🇰🇷 S. KOREA</button>
+    <button class="country-btn" onclick="selectCountry('japan',this)">🇯🇵 JAPAN</button>
+    <button class="country-btn" onclick="selectCountry('china',this)">🇨🇳 CHINA</button>
+    <button class="country-btn" onclick="selectCountry('russia',this)">🇷🇺 RUSSIA</button>
+    <button class="country-btn" onclick="selectCountry('uae',this)">🇦🇪 UAE</button>
+    <button class="country-btn" onclick="selectCountry('uk',this)">🇬🇧 UK</button>
+  </div>
+
+  <!-- KPI Row -->
+  <div class="kpi-row reveal" id="kpiRow">
+    <div class="kpi-card blue">
+      <span class="kpi-label">UNPLANNED CAPABILITY LOSS FACTOR</span>
+      <span class="kpi-value blue" id="kpi-uclf">—</span>
+      <span class="kpi-sub">UCLF — LOWER IS BETTER</span>
+      <span class="kpi-trend" id="kpi-uclf-trend">—</span>
+    </div>
+    <div class="kpi-card green">
+      <span class="kpi-label">SAFETY SYSTEM ACTUATIONS</span>
+      <span class="kpi-value green" id="kpi-ssa">—</span>
+      <span class="kpi-sub">SSA PER 7,000 HOURS</span>
+      <span class="kpi-trend" id="kpi-ssa-trend">—</span>
+    </div>
+    <div class="kpi-card gold">
+      <span class="kpi-label">REGULATORY INDEPENDENCE</span>
+      <span class="kpi-value gold" id="kpi-reg">—</span>
+      <span class="kpi-sub">IAEA IRRS SCORE / 100</span>
+      <span class="kpi-trend" id="kpi-reg-trend">—</span>
+    </div>
+    <div class="kpi-card green">
+      <span class="kpi-label">FUEL RELIABILITY INDEX</span>
+      <span class="kpi-value green" id="kpi-fuel">—</span>
+      <span class="kpi-sub">IAEA FUEL PERFORMANCE DB</span>
+      <span class="kpi-trend" id="kpi-fuel-trend">—</span>
+    </div>
+    <div class="kpi-card blue">
+      <span class="kpi-label">EMERGENCY PREPAREDNESS</span>
+      <span class="kpi-value blue" id="kpi-epz">—</span>
+      <span class="kpi-sub">EPZ CAPABILITY SCORE / 100</span>
+      <span class="kpi-trend" id="kpi-epz-trend">—</span>
+    </div>
+    <div class="kpi-card gold">
+      <span class="kpi-label">SAFETY CULTURE INDEX</span>
+      <span class="kpi-value gold" id="kpi-culture">—</span>
+      <span class="kpi-sub">WANO / OSART MISSIONS</span>
+      <span class="kpi-trend" id="kpi-culture-trend">—</span>
+    </div>
+  </div>
+
+  <!-- Charts Grid -->
+  <div class="spi-grid reveal">
+    <!-- Radar -->
+    <div class="radar-panel">
+      <div class="panel-title-sm">
+        SAFETY RADAR — 6 DIMENSIONS
+        <span style="font-size:8px;color:var(--nuclear-blue)" id="radarCountryLabel">USA</span>
+      </div>
+      <canvas id="radarCanvas" width="340" height="300" style="display:block;margin:0 auto"></canvas>
+    </div>
+
+    <!-- Indicator Bars -->
+    <div class="radar-panel">
+      <div class="panel-title-sm">DETAILED INDICATORS <span style="font-size:7px;color:rgba(255,255,255,0.2)">SOURCE: IAEA / WANO</span></div>
+      <div class="indicator-list" id="indicatorList"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Grid -->
+  <div class="spi-grid-bottom reveal">
+    <!-- Country Comparison -->
+    <div class="radar-panel" style="grid-column:span 2">
+      <div class="panel-title-sm">GLOBAL NSPI RANKING — ALL NATIONS <span style="font-size:7px;color:rgba(255,255,255,0.2)">COMPOSITE SCORE / 100</span></div>
+      <div class="compare-chart" id="compareChart"></div>
+    </div>
+
+    <!-- Overall Score + Heatmap -->
+    <div class="radar-panel">
+      <div class="panel-title-sm">OVERALL NSPI SCORE</div>
+      <div class="score-ring-wrap">
+        <canvas id="scoreRing" width="160" height="160"></canvas>
+        <div class="score-ring-label" id="scoreLabel">SELECT A COUNTRY</div>
+      </div>
+      <div style="margin-top:20px">
+        <div class="panel-title-sm" style="margin-bottom:10px">INCIDENT FREQUENCY HEATMAP</div>
+        <div class="heatmap-grid" id="heatmapGrid"></div>
+        <div class="heatmap-legend">
+          <span>LOW</span>
+          <div class="heatmap-legend-bar"></div>
+          <span>HIGH</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!--       SECTION 05 — SAUDI NUCLEAR PROGRAM TRACKER          -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<section class="saudi-section" id="saudi-section">
+
+    <!-- Header -->
+    <div class="section-header reveal">
+        <div>
+            <div class="saudi-accent">
+                <div class="saudi-flag-bar"></div>
+                <div>
+                    <div class="section-label">▸ SECTION 05</div>
+                    <div class="section-title">SAUDI NUCLEAR <span>PROGRAM TRACKER</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="section-live">
+            <div class="live-dot" style="background:#00C851;box-shadow:0 0 10px #00C851"></div>
+            KACARE — VISION 2030
+        </div>
+    </div>
+
+    <!-- Vision Banner -->
+    <div class="vision-banner reveal">
+        <div class="vision-text">
+            The <strong>Saudi Arabian Nuclear Program</strong> is a strategic pillar of <strong>Vision 2030</strong>,
+            targeting <strong>17.6 GW of nuclear capacity</strong> by 2040 through up to <strong>16 nuclear reactors</strong>.
+            Led by <strong>KACARE</strong> with regulatory oversight by <strong>NRRC</strong>.
+            Saudi Arabia has signed nuclear cooperation agreements with <strong>8+ nations</strong> and is evaluating
+            reactor technologies from USA, Russia, South Korea, China, and France.
+            <br><span style="font-size:8px;color:rgba(0,212,255,0.35)">
+                ▸ Sources: KACARE Official Statements · WNA Saudi Profile · IAEA Country Reports · Vision 2030 Energy Strategy
+            </span>
+        </div>
+        <div style="display:flex;gap:28px;flex-shrink:0">
+            <div class="vision-stat"><span class="vision-stat-num">16</span><span class="vision-stat-lbl">PLANNED REACTORS</span></div>
+            <div class="vision-stat"><span class="vision-stat-num" style="color:#00D4FF">17.6</span><span class="vision-stat-lbl">TARGET GW</span></div>
+            <div class="vision-stat"><span class="vision-stat-num" style="color:#FFD700">2040</span><span class="vision-stat-lbl">TARGET YEAR</span></div>
+        </div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="radar-panel reveal" style="margin-bottom:24px">
+        <div class="panel-title-sm">
+            PROGRAM TIMELINE — KEY MILESTONES
+            <span style="font-size:7px;color:rgba(255,255,255,0.2)">SOURCES: KACARE · WNA · IAEA</span>
+        </div>
+        <div class="timeline-wrap" id="timelineWrap">
+            <div class="timeline-line"></div>
+        </div>
+    </div>
+
+    <!-- Map + Partners -->
+    <div class="saudi-grid reveal">
+
+        <!-- Saudi Map -->
+        <div class="saudi-map-panel">
+            <div class="panel-title-sm" style="margin-bottom:14px">POTENTIAL REACTOR SITES — KSA</div>
+            <svg viewBox="0 0 400 320" style="width:100%;background:#00080f;border:1px solid rgba(0,212,255,0.08)">
+                <defs>
+                    <filter id="sglow">
+                        <feGaussianBlur stdDeviation="2.5" result="b"/>
+                        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+                </defs>
+                <!-- KSA Outline -->
+                <g fill="#071422" stroke="rgba(0,200,81,0.2)" stroke-width="1">
+                    <path d="M60,40 L200,30 L280,50 L340,100 L360,160 L340,220 L300,270 L250,285 L200,295 L150,285 L100,255 L60,215 L40,155 L30,95 Z"/>
+                </g>
+                <!-- Grid -->
+                <g stroke="rgba(0,212,255,0.04)" stroke-width="0.5">
+                    <line x1="0" y1="110" x2="400" y2="110"/>
+                    <line x1="0" y1="190" x2="400" y2="190"/>
+                    <line x1="130" y1="0" x2="130" y2="320"/>
+                    <line x1="250" y1="0" x2="250" y2="320"/>
+                </g>
+                <!-- City Labels -->
+                <g font-family="Orbitron,monospace" fill="rgba(255,255,255,0.18)" font-size="7">
+                    <text x="168" y="138">RIYADH ★</text>
+                    <text x="58" y="128">JEDDAH</text>
+                    <text x="50" y="72">TABUK</text>
+                    <text x="265" y="88">DAMMAM</text>
+                    <text x="225" y="195">ABHA</text>
+                </g>
+                <!-- Sites Layer -->
+                <g id="saudiSitesLayer"></g>
+                <!-- Legend -->
+                <g font-family="Orbitron,monospace" font-size="5.5" fill="rgba(255,255,255,0.25)">
+                    <circle cx="18" cy="298" r="3" fill="#FFD700" opacity="0.8"/>
+                    <text x="25" y="301">UNDER STUDY</text>
+                    <circle cx="105" cy="298" r="3" fill="#00D4FF" opacity="0.8"/>
+                    <text x="112" y="301">SELECTED</text>
+                    <circle cx="180" cy="298" r="3" fill="#39FF14" opacity="0.8"/>
+                    <text x="187" y="301">RESEARCH</text>
+                </g>
+            </svg>
+            <div style="margin-top:10px;font-size:7px;color:rgba(0,212,255,0.25);letter-spacing:1px">
+                ▸ Based on KACARE feasibility announcements & WNA reports. Final selection pending.
+            </div>
+        </div>
+
+        <!-- Partnerships -->
+        <div class="saudi-map-panel">
+            <div class="panel-title-sm" style="margin-bottom:14px">NUCLEAR COOPERATION AGREEMENTS</div>
+            <div class="partnerships-grid">
+                <div class="partner-card">
+                    <span class="partner-year">2018</span>
+                    <span class="partner-flag">🇺🇸</span>
+                    <div class="partner-country">USA</div>
+                    <div class="partner-deal">123 Agreement under negotiation. AP1000 & NuScale SMR discussions.</div>
+                    <span class="partner-status" style="color:#FFD700;border-color:rgba(255,215,0,0.3)">IN PROGRESS</span>
+                </div>
+                <div class="partner-card">
+                    <span class="partner-year">2015</span>
+                    <span class="partner-flag">🇷🇺</span>
+                    <div class="partner-country">RUSSIA</div>
+                    <div class="partner-deal">Comprehensive MOU. VVER-1200 technology. Rosatom site studies active.</div>
+                    <span class="partner-status" style="color:#39FF14;border-color:rgba(57,255,20,0.3)">ACTIVE</span>
+                </div>
+                <div class="partner-card">
+                    <span class="partner-year">2011</span>
+                    <span class="partner-flag">🇰🇷</span>
+                    <div class="partner-country">S. KOREA</div>
+                    <div class="partner-deal">APR-1400 technology (same as Barakah). KEPCO submitted bid for 2 units.</div>
+                    <span class="partner-status" style="color:#39FF14;border-color:rgba(57,255,20,0.3)">ACTIVE</span>
+                </div>
+                <div class="partner-card">
+                    <span class="partner-year">2017</span>
+                    <span class="partner-flag">🇨🇳</span>
+                    <div class="partner-country">CHINA</div>
+                    <div class="partner-deal">Hualong One technology. CNNC & CGN engaged with KACARE.</div>
+                    <span class="partner-status" style="color:#FFD700;border-color:rgba(255,215,0,0.3)">EVALUATING</span>
+                </div>
+                <div class="partner-card">
+                    <span class="partner-year">2019</span>
+                    <span class="partner-flag">🇫🇷</span>
+                    <div class="partner-country">FRANCE</div>
+                    <div class="partner-deal">EDF EPR discussions. French desert-environment operational expertise.</div>
+                    <span class="partner-status" style="color:#FFD700;border-color:rgba(255,215,0,0.3)">EVALUATING</span>
+                </div>
+                <div class="partner-card">
+                    <span class="partner-year">2009</span>
+                    <span class="partner-flag">🇦🇪</span>
+                    <div class="partner-country">UAE</div>
+                    <div class="partner-deal">Barakah as direct reference model. GCC regulatory knowledge transfer.</div>
+                    <span class="partner-status" style="color:#39FF14;border-color:rgba(57,255,20,0.3)">REFERENCE</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- V2030 Progress + Comparison -->
+    <div class="v2030-grid reveal">
+
+        <!-- Progress Bars -->
+        <div class="v2030-panel">
+            <div class="panel-title-sm" style="margin-bottom:18px">VISION 2030 OBJECTIVES — PROGRESS</div>
+            <div class="v2030-item">
+                <div class="v2030-top"><span class="v2030-name">REGULATORY FRAMEWORK (NRRC)</span><span class="v2030-val" style="color:#39FF14">75%</span></div>
+                <div class="v2030-bar"><div class="v2030-fill" data-w="75%" style="background:#39FF14;width:0%"></div></div>
+                <div class="v2030-note">▸ NRRC established. Regulations under final review. — KACARE 2024</div>
+            </div>
+            <div class="v2030-item">
+                <div class="v2030-top"><span class="v2030-name">SITE SELECTION & FEASIBILITY</span><span class="v2030-val" style="color:#00D4FF">60%</span></div>
+                <div class="v2030-bar"><div class="v2030-fill" data-w="60%" style="background:#00D4FF;width:0%"></div></div>
+                <div class="v2030-note">▸ Multiple sites evaluated. Final selection pending. — WNA 2024</div>
+            </div>
+            <div class="v2030-item">
+                <div class="v2030-top"><span class="v2030-name">HUMAN CAPITAL DEVELOPMENT</span><span class="v2030-val" style="color:#00D4FF">65%</span></div>
+                <div class="v2030-bar"><div class="v2030-fill" data-w="65%" style="background:#00D4FF;width:0%"></div></div>
+                <div class="v2030-note">▸ KAU & KACST nuclear engineering programs active. — KACARE HR 2023</div>
+            </div>
+            <div class="v2030-item">
+                <div class="v2030-top"><span class="v2030-name">TECHNOLOGY SELECTION</span><span class="v2030-val" style="color:#FFD700">40%</span></div>
+                <div class="v2030-bar"><div class="v2030-fill" data-w="40%" style="background:#FFD700;width:0%"></div></div>
+                <div class="v2030-note">▸ Bids from 5 vendors. Final decision pending. — Reuters 2024</div>
+            </div>
+            <div class="v2030-item">
+                <div class="v2030-top"><span class="v2030-name">IAEA SAFEGUARDS AGREEMENTS</span><span class="v2030-val" style="color:#39FF14">85%</span></div>
+                <div class="v2030-bar"><div class="v2030-fill" data-w="85%" style="background:#39FF14;width:0%"></div></div>
+                <div class="v2030-note">▸ Comprehensive Safeguards + Additional Protocol signed. — IAEA 2024</div>
+            </div>
+            <div class="v2030-item">
+                <div class="v2030-top"><span class="v2030-name">FIRST REACTOR CONSTRUCTION START</span><span class="v2030-val" style="color:#FF8800">20%</span></div>
+                <div class="v2030-bar"><div class="v2030-fill" data-w="20%" style="background:#FF8800;width:0%"></div></div>
+                <div class="v2030-note">▸ Target 2026–2027. Contingent on site & tech selection. — KACARE 2024</div>
+            </div>
+        </div>
+
+        <!-- Regional Comparison -->
+        <div class="v2030-panel">
+            <div class="panel-title-sm" style="margin-bottom:14px">REGIONAL COMPARISON — ARAB NUCLEAR PROGRAMS</div>
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>COUNTRY</th>
+                        <th>STATUS</th>
+                        <th>UNITS</th>
+                        <th>CAPACITY</th>
+                        <th>BODY</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><span class="ct-flag">🇦🇪</span> UAE</td>
+                        <td><span class="ct-badge" style="color:#39FF14;border-color:rgba(57,255,20,0.3)">OPERATIONAL</span></td>
+                        <td style="color:#39FF14;font-family:'Orbitron',monospace">4</td>
+                        <td style="font-family:'Orbitron',monospace">5.6 GW</td>
+                        <td style="color:#39FF14">FANR ✓</td>
+                    </tr>
+                    <tr class="highlight">
+                        <td><span class="ct-flag">🇸🇦</span> SAUDI ARABIA</td>
+                        <td><span class="ct-badge" style="color:#FFD700;border-color:rgba(255,215,0,0.3)">PLANNING</span></td>
+                        <td style="color:#FFD700;font-family:'Orbitron',monospace">16</td>
+                        <td style="font-family:'Orbitron',monospace">17.6 GW</td>
+                        <td style="color:#FFD700">NRRC ◑</td>
+                    </tr>
+                    <tr>
+                        <td><span class="ct-flag">🇪🇬</span> EGYPT</td>
+                        <td><span class="ct-badge" style="color:#00D4FF;border-color:rgba(0,212,255,0.3)">CONSTRUCTION</span></td>
+                        <td style="color:#00D4FF;font-family:'Orbitron',monospace">4</td>
+                        <td style="font-family:'Orbitron',monospace">4.8 GW</td>
+                        <td style="color:#00D4FF">ENRRA ◑</td>
+                    </tr>
+                    <tr>
+                        <td><span class="ct-flag">🇯🇴</span> JORDAN</td>
+                        <td><span class="ct-badge" style="color:#666;border-color:rgba(100,100,100,0.3)">STUDYING</span></td>
+                        <td style="color:#666;font-family:'Orbitron',monospace">2</td>
+                        <td style="font-family:'Orbitron',monospace">2.0 GW</td>
+                        <td style="color:#FFD700">JAEC ◑</td>
+                    </tr>
+                    <tr>
+                        <td><span class="ct-flag">🇹🇷</span> TURKEY</td>
+                        <td><span class="ct-badge" style="color:#00D4FF;border-color:rgba(0,212,255,0.3)">CONSTRUCTION</span></td>
+                        <td style="color:#00D4FF;font-family:'Orbitron',monospace">4</td>
+                        <td style="font-family:'Orbitron',monospace">4.8 GW</td>
+                        <td style="color:#00D4FF">NDK ◑</td>
+                    </tr>
+                    <tr>
+                        <td><span class="ct-flag">🇲🇦</span> MOROCCO</td>
+                        <td><span class="ct-badge" style="color:#555;border-color:rgba(80,80,80,0.3)">EARLY STUDY</span></td>
+                        <td style="color:#555;font-family:'Orbitron',monospace">TBD</td>
+                        <td style="font-family:'Orbitron',monospace">TBD</td>
+                        <td style="color:#555">— ○</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div style="margin-top:14px;padding:12px;background:rgba(0,108,53,0.06);border:1px solid rgba(0,108,53,0.15)">
+                <div style="font-size:8px;letter-spacing:1px;color:rgba(0,200,81,0.6);margin-bottom:5px;font-family:'Orbitron',monospace">▸ KEY INSIGHT</div>
+                <div style="font-size:9px;line-height:1.7;color:rgba(255,255,255,0.4)">
+                    Saudi Arabia's <span style="color:#FFD700">17.6 GW</span> target would make it the
+                    <span style="color:#39FF14">largest nuclear nation in the Arab world</span>
+                    — 3× larger than UAE, Egypt & Turkey combined.
+                </div>
+                <div style="font-size:7px;color:rgba(0,212,255,0.25);margin-top:5px">▸ WNA Regional Report 2024 / IAEA Country Profiles</div>
+            </div>
+        </div>
+
+    </div>
+
+</section>
+
+<!-- Reactor HUD Modal -->
+<div id="reactor-hud-modal" class="hidden" style="opacity: 0; pointer-events: none; transition: opacity 0.5s;">
+  <div class="hud-content panel" style="max-width: 900px; width: 90%;">
+    <div class="panel-header">
+      <div class="panel-title">REACTOR CORE DIAGNOSTICS</div>
+      <div class="panel-badge" id="hud-reactor-name">UNKNOWN</div>
+    </div>
+    <div class="panel-body hud-body" style="display:flex; gap:20px; flex-wrap: wrap;">
+      <!-- Left: 3D Reactor Model -->
+      <div class="hud-left" style="width: 300px; height: 300px; background: rgba(0,0,0,0.5); border: 1px solid rgba(0,212,255,0.2); flex-shrink: 0;">
+        <div id="reactor-canvas-container" style="width:100%; height:100%;"></div>
+      </div>
+      
+      <!-- Right: Data Dashboard -->
+      <div class="hud-right" style="flex:1; min-width: 300px;">
+        <!-- Reactor Info Header -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid rgba(0,212,255,0.2);">
+          <div>
+            <h3 id="hud-reactor-status" style="font-family:Orbitron; font-size: 20px; margin: 0;"></h3>
+            <div id="hud-reactor-details" style="font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 4px; font-family: 'JetBrains Mono', monospace;">
+              <span id="hud-reactor-type">PWR</span> | <span id="hud-reactor-capacity">0 MW</span> | <span id="hud-reactor-country">--</span>
+            </div>
+          </div>
+          <div id="hud-safety-score" style="text-align: center; padding: 8px 16px; background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.3); border-radius: 4px;">
+            <div style="font-size: 24px; font-family: Orbitron; font-weight: bold; color: #39FF14;" id="hud-safety-value">--</div>
+            <div style="font-size: 9px; color: rgba(255,255,255,0.5); letter-spacing: 1px;">SAFETY SCORE</div>
+          </div>
+        </div>
+        
+        <!-- Real-time Telemetry Grid -->
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px;">
+          <div class="telemetry-box" style="background: rgba(0,20,40,0.5); padding: 12px; border: 1px solid rgba(0,212,255,0.1); border-radius: 4px;">
+            <div style="font-size: 9px; color: rgba(255,255,255,0.4); letter-spacing: 1px; margin-bottom: 4px;">CORE TEMP</div>
+            <div id="telemetry-temp" style="font-size: 18px; font-family: Orbitron; color: #FFD700;">--°C</div>
+            <div style="font-size: 8px; color: rgba(255,255,255,0.3); margin-top: 2px;">Normal: 300-330°C</div>
+          </div>
+          <div class="telemetry-box" style="background: rgba(0,20,40,0.5); padding: 12px; border: 1px solid rgba(0,212,255,0.1); border-radius: 4px;">
+            <div style="font-size: 9px; color: rgba(255,255,255,0.4); letter-spacing: 1px; margin-bottom: 4px;">PRESSURE</div>
+            <div id="telemetry-pressure" style="font-size: 18px; font-family: Orbitron; color: #00D4FF;">-- bar</div>
+            <div style="font-size: 8px; color: rgba(255,255,255,0.3); margin-top: 2px;">Operating: 155 bar</div>
+          </div>
+          <div class="telemetry-box" style="background: rgba(0,20,40,0.5); padding: 12px; border: 1px solid rgba(0,212,255,0.1); border-radius: 4px;">
+            <div style="font-size: 9px; color: rgba(255,255,255,0.4); letter-spacing: 1px; margin-bottom: 4px;">POWER OUTPUT</div>
+            <div id="telemetry-power" style="font-size: 18px; font-family: Orbitron; color: #39FF14;">--%</div>
+            <div style="font-size: 8px; color: rgba(255,255,255,0.3); margin-top: 2px;">of rated capacity</div>
+          </div>
+          <div class="telemetry-box" style="background: rgba(0,20,40,0.5); padding: 12px; border: 1px solid rgba(0,212,255,0.1); border-radius: 4px;">
+            <div style="font-size: 9px; color: rgba(255,255,255,0.4); letter-spacing: 1px; margin-bottom: 4px;">CONTROL RODS</div>
+            <div id="telemetry-rods" style="font-size: 18px; font-family: Orbitron; color: #9B59B6;">--%</div>
+            <div style="font-size: 8px; color: rgba(255,255,255,0.3); margin-top: 2px;">Withdrawn position</div>
+          </div>
+          <div class="telemetry-box" style="background: rgba(0,20,40,0.5); padding: 12px; border: 1px solid rgba(0,212,255,0.1); border-radius: 4px;">
+            <div style="font-size: 9px; color: rgba(255,255,255,0.4); letter-spacing: 1px; margin-bottom: 4px;">FLOW RATE</div>
+            <div id="telemetry-flow" style="font-size: 18px; font-family: Orbitron; color: #1ABC9C;">-- m³/s</div>
+            <div style="font-size: 8px; color: rgba(255,255,255,0.3); margin-top: 2px;">Coolant circulation</div>
+          </div>
+          <div class="telemetry-box" style="background: rgba(0,20,40,0.5); padding: 12px; border: 1px solid rgba(0,212,255,0.1); border-radius: 4px;">
+            <div style="font-size: 9px; color: rgba(255,255,255,0.4); letter-spacing: 1px; margin-bottom: 4px;">BURNUP</div>
+            <div id="telemetry-burnup" style="font-size: 18px; font-family: Orbitron; color: #FF9500;">-- GWd/t</div>
+            <div style="font-size: 8px; color: rgba(255,255,255,0.3); margin-top: 2px;">Fuel utilization</div>
+          </div>
+        </div>
+        
+        <!-- Charts Section -->
+        <div style="background: rgba(0,10,20,0.5); border: 1px solid rgba(0,212,255,0.1); border-radius: 4px; padding: 12px; margin-bottom: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span style="font-size: 10px; color: rgba(255,255,255,0.5); letter-spacing: 1px;">POWER OUTPUT HISTORY (24H)</span>
+            <span style="font-size: 8px; color: rgba(0,212,255,0.6);">LIVE</span>
+          </div>
+          <div class="chart-container" style="height: 100px; width: 100%;">
+            <canvas id="reactor-pow-chart"></canvas>
+          </div>
+        </div>
+        
+        <!-- Radiation Monitor -->
+        <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+          <div style="flex: 1; background: rgba(0,20,40,0.5); padding: 10px; border: 1px solid rgba(0,212,255,0.1); border-radius: 4px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-size: 8px; color: rgba(255,255,255,0.4); letter-spacing: 1px;">CONTAINMENT RADIATION</div>
+              <div id="telemetry-radiation" style="font-size: 14px; font-family: Orbitron; color: #39FF14; margin-top: 2px;">0.05 μSv/h</div>
+            </div>
+            <div style="width: 8px; height: 8px; background: #39FF14; border-radius: 50%; box-shadow: 0 0 8px #39FF14; animation: pulse 2s infinite;"></div>
+          </div>
+          <div style="flex: 1; background: rgba(0,20,40,0.5); padding: 10px; border: 1px solid rgba(0,212,255,0.1); border-radius: 4px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-size: 8px; color: rgba(255,255,255,0.4); letter-spacing: 1px;">LAST INSPECTION</div>
+              <div id="telemetry-inspection" style="font-size: 14px; font-family: Orbitron; color: #fff; margin-top: 2px;">2024-Q2</div>
+            </div>
+            <div style="font-size: 16px;">✓</div>
+          </div>
+        </div>
+        
+        <p style="font-size: 9px; color: rgba(255,255,255,0.4); margin-bottom: 12px; line-height: 1.5;">
+          <span style="color: rgba(0,212,255,0.8);">▸</span> Live telemetry stream from reactor core. Data updates every 5 seconds. 
+          <span style="color: rgba(255,215,0,0.6);">Control rod position and coolant temperature tracking active.</span>
+        </p>
+        
+        <button id="hud-close-btn" class="btn-primary" style="width: 100%;">CLOSE CONNECTION</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.10.0/mapbox-gl.js"></script>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
